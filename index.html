@@ -853,7 +853,34 @@ html.is-wide .msheet.out .msheet-c{animation-name:mright}
 .passf input{flex:1;min-width:0;min-height:50px;box-sizing:border-box;border:1.5px solid var(--ink);border-radius:16px;padding:0 14px;background:var(--bg);color:var(--ink);font:inherit}
 .passf .btn{padding:0 20px}
 .s-note{font-size:13px;color:var(--muted);text-align:center}
-.s-desc{white-space:pre-line}
+.s-desc{white-space:pre-line}.s-desc.none{color:var(--muted)}
+.fld{position:relative;display:block;width:calc(100% + 20px);min-height:44px;margin:0 -10px;border:0;border-radius:12px;background:none;padding:8px 34px 8px 10px;font:inherit;letter-spacing:inherit;color:inherit;text-align:left}
+.msheet h2 .fld{width:auto;padding:4px 34px 4px 10px}
+.fld .pen{position:absolute;right:10px;top:50%;margin-top:-8px;color:var(--faint)}
+.fld-desc .pen{top:12px;margin:0}
+.fld .s-due,.fld .s-desc{display:block}.fld .s-ppl{padding:0}
+@media (hover:hover){.fld:hover,.sub-t[data-msub]:hover,.sub-o:hover{background:var(--soft)}.fld:hover .pen{color:var(--ink)}}
+.sub-t[data-msub],.sub-o{border-radius:10px}
+.sub-o{display:flex;flex:none;align-items:center;gap:8px;min-height:44px;margin-right:-8px;border:0;background:none;padding:0 8px;font-size:15px;color:var(--muted)}
+.sub-o .av{width:26px;height:26px;font-size:11px}
+.mpop{position:fixed;inset:0;z-index:36;background:rgba(42,35,32,.18)}
+.mpop[hidden]{display:none}
+.mpop-c{position:absolute;display:flex;width:min(340px,calc(100vw - 24px));box-sizing:border-box;overflow:hidden;border:1px solid var(--hair);border-radius:20px;background:var(--bg);box-shadow:0 18px 50px rgba(42,35,32,.28);animation:mfin .12s ease-out}
+.mpop-c.slim{width:min(300px,calc(100vw - 24px))}
+.mpop-c form{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;padding:8px 16px 16px}
+.p-h{display:flex;align-items:center;justify-content:space-between;flex:none}
+.m .p-h h3{font-family:var(--body);font-size:15px;font-weight:700;letter-spacing:0}
+.p-x{display:grid;place-items:center;width:44px;height:44px;margin-right:-12px;border:0;border-radius:50%;background:none}
+.mpop textarea,.mpop input{display:block;width:100%;min-height:50px;box-sizing:border-box;border:1.5px solid var(--ink);border-radius:14px;padding:11px 13px;background:var(--bg);color:var(--ink);font:inherit;resize:vertical}
+.p-list{overflow:auto;overscroll-behavior:contain;flex:0 1 auto;min-height:88px;max-height:296px;margin:0 -8px}
+.p-list button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;border:0;border-radius:12px;background:none;padding:6px 8px;text-align:left;font-weight:600}
+.m .p-list button span{flex:1;color:var(--ink);text-decoration:none}
+.p-list [aria-checked="true"]{background:var(--soft)}
+.p-list [aria-checked="false"] .box{border-color:var(--hair)}
+@media (hover:hover){.p-list button:hover{background:var(--soft)}}
+.p-f{display:flex;align-items:center;justify-content:flex-end;gap:16px;flex:none;padding-top:12px}
+.p-f .btn{min-height:44px;padding:0 24px;font-size:15px}.p-f .s-del{margin:0 auto 0 0}
+.mpop .s-msg{min-height:0;color:var(--ink)}.mpop .s-msg:empty{display:none}
 .mbell{display:grid;place-items:center;min-width:44px;min-height:44px;border:0;background:none;padding:0;font-size:17px;font-weight:600}
 .mbell[hidden]{display:none}
 .bellw{position:relative;display:grid}
@@ -944,6 +971,7 @@ html.is-wide #mv-me{position:relative}html.is-wide #mv-me .addbtn{position:absol
     <div class="msheet-b" id="msheet-b"></div>
     <div class="msheet-f" id="msheet-f" hidden></div>
   </div></div>
+  <div class="mpop" id="mpop" hidden><div class="mpop-c" id="mpop-c" role="dialog" aria-modal="true" aria-labelledby="p-t"></div></div>
 </div>
 
 <script>
@@ -1056,12 +1084,12 @@ function merge(st){if(!st)return;STAT=st;keepStat();redraw();}
 function post(o){return fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(o)}).then(function(r){return r.json();});}
 function take(r){V=r.v||0;ls("elm-v",V);if(r.names)PPL=r.names;if(r.notes)NOTES=r.notes;if(r.subs){SUBS=r.subs;ls("elm-subs",JSON.stringify(SUBS));}
   if(r.tickets){setTickets(r.tickets);ls("elm-new",JSON.stringify({l:r.tickets}));}
-  if(r.edits){setEdits(r.edits);ls("elm-ed",JSON.stringify(ED));if(M.legacy){drawBoard();drawProjects();drawSprint(curSprint);}}if(r.statuses)merge(r.statuses);else redraw();openLink();}
+  if(r.edits){setEdits(r.edits);ls("elm-ed",JSON.stringify(ED));if(M.legacy){drawBoard();drawProjects();drawSprint(curSprint);}}if(r.statuses)merge(r.statuses);else redraw();if(ctx&&ctx.x){if(ITEMS.indexOf(ctx.x)>=0)drawFields();}openLink();}
 // A link from an email: #t=ELM-2.1 opens that ticket once the person is signed in.
 var link=/^#t=([A-Z]+-\d+)\.([1-8])$/.exec(location.hash);
 window.addEventListener("hashchange",function(){var m=/^#t=([A-Z]+-\d+)\.([1-8])$/.exec(location.hash);if(m){link=m;if(IN)pull();}});
 function openLink(){if(!link||!IN||M.legacy)return;var l=link;link=null;try{history.replaceState(null,"",location.pathname);}catch(e){}openKey(l[1],+l[2]);}
-function openKey(id,n){var x=ITEMS.filter(function(q){return q.id===id;})[0];if(!x)return false;while(n<=x.e&&!deliv(x,n))n++;if(!deliv(x,n))for(n=x.s;n<=x.e&&!deliv(x,n);)n++;if(!deliv(x,n))return false;if(ctx)ctx.was=ctx.sub=null;sheetTix(x,n);return true;}
+function openKey(id,n){var x=ITEMS.filter(function(q){return q.id===id;})[0];if(!x)return false;while(n<=x.e&&!deliv(x,n))n++;if(!deliv(x,n))for(n=x.s;n<=x.e&&!deliv(x,n);)n++;if(!deliv(x,n))return false;sheetTix(x,n);return true;}
 function full(){return !!(API&&TOK&&V>=4);}
 function pull(){if(!API||!TOK)return;var t=TOK;post({action:"load",token:t}).then(function(r){if(t!==TOK)return;if(r&&r.ok)take(r);else if(r&&r.error==="auth")signOut();else if(r&&r.error==="bad"){V=0;ls("elm-v",0);pullOld();}}).catch(function(){});}
 function pullOld(){fetch(API).then(function(r){return r.json();}).then(function(r){if(r&&r.ok)merge(r.statuses);}).catch(function(){});}
@@ -1084,19 +1112,19 @@ function openSheet(body,foot,c){ctx=c||null;if($("msheet").hidden)lastFocus=docu
   if(was){try{history.pushState({ms:1},"");}catch(e){}}}
 var outT=0;
 function closeSheet(fromPop){if($("msheet").hidden||$("msheet").classList.contains("out"))return;
+  if(pop&&IN){closePop2();if(fromPop){try{history.pushState({ms:1},"");}catch(e){}}return;}if(pop)closePop2(true);
   if(IN&&unsaved()&&!window.confirm("Close without saving your changes?")){if(fromPop){try{history.pushState({ms:1},"");}catch(e){}}return;}$("msheet").classList.add("out");clearTimeout(outT);outT=setTimeout(function(){$("msheet").hidden=true;$("msheet").classList.remove("out");},160);document.documentElement.style.overflow="";ctx=null;
   if(M.just){[].forEach.call(root.querySelectorAll(".tix"),function(el){var x=ITEMS[+el.dataset.mi];if(key(x,+el.dataset.mn)===M.just)el.classList.add("just");});M.just=null;}
   if(lastFocus&&document.contains(lastFocus))lastFocus.focus();
   if(!fromPop){try{if(history.state&&history.state.ms)history.back();}catch(e){}}}
 
 function sheetTix(x,n){var d=dueDay(x,n),k=key(x,n),s=stat(x,n),r=STAT[k],q,t;
-  var h='<div class="t-'+x.t+'"><p class="s-meta"><i class="sw" style="background:var(--c)"></i>'+TEAMS[x.t]+", "+esc(x.p)+'</p><h2>'+esc(deliv(x,n))+'</h2><p class="s-due">'+due(d)+'</p>';
-  if(canEdit(x)&&full())h+='<button class="linkbtn" data-mact="edit">Edit ticket</button>';
-  h+='<div class="s-ppl">'+(x.o?owners(x).map(function(p){return '<span>'+av(p)+esc(p)+(p===M.who?" (you)":"")+'</span>';}).join(""):"<span>No owner yet</span>")+'</div>';
+  var h='<div class="t-'+x.t+'"><p class="s-meta"><i class="sw" style="background:var(--c)"></i>'+TEAMS[x.t]+", "+esc(x.p)+'</p><div id="f-title"></div><div id="f-due"></div>';
+  h+='<div id="f-owner"></div>';
   h+='<h3>Status'+(r&&r.by?' <span>Set by '+esc(r.by)+', '+fmt(new Date(r.at).getTime())+'</span>':"")+'</h3>';
   if(canEdit(x))h+='<div class="seg4" role="radiogroup" aria-label="Status">'+SK.map(function(q){return '<button role="radio" aria-checked="'+(q===s)+'" data-mset="'+q+'">'+SL[q]+'</button>';}).join("")+'</div><div class="s-msg" id="s-msg" role="status"></div>';
   else h+='<p class="s-stat">'+gl(s)+SL[s]+'</p>';
-  h+=(x.nw?(desc(x)?'<h3>Description</h3>':""):'<h3>Part of'+(x.id?" "+x.id:"")+'</h3><p><b>'+esc(x.n)+'</b></p>')+(desc(x)?'<p class="s-desc">'+esc(desc(x))+'</p>':"");
+  h+=(x.nw?(desc(x)||canEdit(x)?'<h3>Description</h3>':""):'<h3>Part of'+(x.id?" "+x.id:"")+'</h3><p><b>'+esc(x.n)+'</b></p>')+'<div id="f-desc"></div>';
   if(full())h+='<h3>Sub-tasks <span id="s-cnt"></span></h3><div id="s-subs"></div>';
   else if(x.subs.length)h+='<h3>Steps</h3><ul class="mlist">'+x.subs.map(function(q){return '<li><div><i class="bul"></i><span>'+esc(q)+'</span></div></li>';}).join("")+'</ul>';
   if(x.s!==x.e){h+='<h3>Across sprints</h3><ol class="across">';for(q=x.s;q<=x.e;q++){t=deliv(x,q);if(t)h+='<li class="'+(q===n?"cur":"")+'"><small>Sprint '+q+", "+fmt(dueDay(x,q))+'</small><span>'+esc(t)+'</span></li>';}h+='</ol>';}
@@ -1104,7 +1132,15 @@ function sheetTix(x,n){var d=dueDay(x,n),k=key(x,n),s=stat(x,n),r=STAT[k],q,t;
   if(x.blocks.length)h+='<h3>Unblocks</h3><p>'+esc(x.blocks.map(function(b){return b.n;}).join(", "))+'</p>';
   var f=(canEdit(x)?'<button class="btn'+(s==="done"?" ghost":"")+'" id="s-cta" data-mset="'+NEXT[s][0]+'">'+NEXT[s][1]+'</button>':"")+(x.id&&!x.nw?'<a class="btn ghost" href="https://linear.app/elmjor/issue/'+x.id+'" target="_blank" rel="noopener">Open '+x.id+' in Linear</a>':"");
   if(full())h+='<h3>Comments</h3><div id="s-com" class="s-hist"><p>Loading</p></div><form id="c-form" class="s-edit c-form"><textarea id="c-in" rows="2" maxlength="2000" aria-label="Write a comment" placeholder="Write a comment. Type @ to mention someone."></textarea><div id="c-at" class="e-ppl" hidden></div><div class="c-go"><span class="s-hint" id="c-msg" role="status"></span><button class="btn" id="c-send">Comment</button></div></form><h3>History</h3><div id="s-hist" class="s-hist"><p>Loading</p></div>';
-  openSheet(h+'</div>',f,{x:x,n:n});if(full()){drawSubs();loadHist(x);}}
+  openSheet(h+'</div>',f,{x:x,n:n,ed:canEdit(x)});drawFields();if(full()){drawSubs();loadHist(x);}}
+var PEN='<svg class="pen" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.8 2.8l2.4 2.4L5.6 12.8l-3 .6.6-3z"/></svg>';
+// Title, due date, assignee and description. Whoever may edit clicks the thing itself and gets a small box for just that.
+function drawFields(){if(!ctx||!ctx.x||!$("f-title"))return;var x=ctx.x,n=ctx.n,ed=canEdit(x)&&full(),d=desc(x);
+  function f(id,name,inner){$("f-"+id).innerHTML=ed?'<button class="fld fld-'+id+'" data-mfld="'+id+'" aria-haspopup="dialog" aria-label="'+esc(name)+'">'+inner+PEN+'</button>':inner;}
+  $("f-title").innerHTML='<h2>'+(ed?'<button class="fld" data-mfld="title" aria-haspopup="dialog">'+esc(deliv(x,n))+PEN+'</button>':esc(deliv(x,n)))+'</h2>';
+  f("due","Change the due date. "+due(dueDay(x,n)),'<span class="s-due">'+due(dueDay(x,n))+'</span>');
+  f("owner","Change the assignee. "+(x.o||"No owner yet"),'<span class="s-ppl">'+(x.o?owners(x).map(function(p){return '<span>'+av(p)+esc(p)+(p===M.who?" (you)":"")+'</span>';}).join(""):'<span><i class="av unk" aria-hidden="true">?</i>'+(ed?"Assign someone":"No owner yet")+'</span>')+'</span>');
+  if(d||ed)f("desc",d?"Change the description. "+d:"Add a description",'<span class="s-desc'+(d?"":" none")+'" dir="auto">'+esc(d||"Add a description")+'</span>');else $("f-desc").innerHTML="";}
 // Sub-tasks: the plan's steps (p0, p1...) plus the ones people add, with what changed on top.
 function subsOf(x){var o=SUBS[x.id]||{},l=x.subs.map(function(t,i){var q=o["p"+i];return q?{id:"p"+i,text:q.text,o:q.o,done:q.done,gone:q.gone,base:t}:{id:"p"+i,text:t,o:"",done:0,base:t};});
   Object.keys(o).forEach(function(k){if(k.charAt(0)==="s"){var q=o[k];l.push({id:k,text:q.text,o:q.o,done:q.done,gone:q.gone});}});return l.filter(function(q){return !q.gone;});}
@@ -1114,7 +1150,7 @@ function drawSubs(){var el=$("s-subs");if(!el||!ctx)return;var x=ctx.x,l=subsOf(
   $("s-cnt").textContent=l.length?l.filter(function(q){return q.done;}).length+" of "+l.length+" done":"";
   el.innerHTML='<div class="mrows">'+l.map(function(q){var g=gl(q.done?"done":"todo"),who=q.o?av(q.o)+'<span class="sub-n">'+esc(q.o)+'</span>':(ed?"Assign":"");
     return '<div class="mrow sub">'+(canTick(x,q)?'<button class="sub-c" role="checkbox" aria-checked="'+!!q.done+'" aria-label="'+esc(q.text)+'" data-mtick="'+q.id+'">'+g+'</button>':'<span class="sub-c">'+g+'</span>')
-      +(ed?'<button class="sub-t" data-msub="'+q.id+'"><b'+(q.done?' class="dn"':"")+'>'+esc(q.text)+'</b><small>'+who+'</small></button>':'<div class="sub-t"><b'+(q.done?' class="dn"':"")+'>'+esc(q.text)+'</b><small>'+who+'</small></div>')+'</div>';}).join("")+'</div>'
+      +(ed?'<button class="sub-t" data-msub="'+q.id+'" aria-haspopup="dialog"><b'+(q.done?' class="dn"':"")+'>'+esc(q.text)+'</b></button><button class="sub-o" data-msubo="'+q.id+'" aria-haspopup="dialog" aria-label="'+(q.o?"Assigned to "+esc(q.o)+". Change":"Assign someone")+'">'+who+'</button>':'<div class="sub-t"><b'+(q.done?' class="dn"':"")+'>'+esc(q.text)+'</b><small>'+who+'</small></div>')+'</div>';}).join("")+'</div>'
     +(l.length||ed?"":'<p class="s-hint">No sub-tasks yet.</p>')
     +(ed?'<form class="passf subf" id="sub-form"><div><input id="sub-in" type="text" maxlength="300" autocomplete="off" aria-label="New sub-task" placeholder="Add a sub-task"><button class="btn">Add</button></div></form>':"")+'<div class="s-msg" id="sub-msg" role="status"></div>';
   if(txt)$("sub-in").value=txt;if(foc&&$("sub-in"))$("sub-in").focus();}
@@ -1123,14 +1159,8 @@ function sendSub(x,n,q,set,ok){post({action:"sub",key:key(x,n),sub:q?q.id:"",tex
     if(r&&r.ok){take(r);if(ctx&&ctx.x===x){if(ok)ok();else drawSubs();if($("s-hist"))loadHist(x,true);}}
     else if(r&&r.error==="auth")signOut();else{pull();if(ctx&&ctx.x===x){drawSubs();subMsg("Could not save. Try again.");say("Could not save. Try again.");}if($("e-save"))$("e-save").disabled=false;}
   }).catch(function(){if($("e-save"))$("e-save").disabled=false;if(ctx&&ctx.x===x){drawSubs();subMsg("Could not save. Check your connection.");say("Could not save. Check your connection.");}});}
-function chips(on,one){return names().map(function(p){return '<button type="button" data-mown="'+esc(p)+'"'+(one?' data-one="1"':"")+' aria-pressed="'+(on.indexOf(p)>=0)+'">'+esc(p)+'</button>';}).join("");}
+function chips(on){return names().map(function(p){return '<button type="button" data-mown="'+esc(p)+'"'+' aria-pressed="'+(on.indexOf(p)>=0)+'">'+esc(p)+'</button>';}).join("");}
 function chosen(){return [].map.call($("msheet-b").querySelectorAll('[data-mown][aria-pressed="true"]'),function(b){return b.dataset.mown;});}
-function sheetSub(x,n,q){openSheet('<form id="s-subed" class="s-edit" novalidate><h2>Edit sub-task</h2><label for="u-text">Sub-task</label><textarea id="u-text" rows="2" maxlength="300">'+esc(q.text)+'</textarea><label id="e-ol">Assignee</label><div class="e-ppl" role="group" aria-labelledby="e-ol">'+chips(q.o?[q.o]:[],1)+'</div></form><button class="linkbtn s-del" data-mact="subdel">Delete this sub-task</button>',
-    '<div class="s-msg" id="s-msg" role="status"></div><button class="btn" id="e-save" form="s-subed" type="submit">Save changes</button><button class="btn ghost" data-mact="uned">Cancel</button>',{x:x,n:n,sub:q});}
-function saveSub(gone){var x=ctx.x,n=ctx.n,q=ctx.sub,mine=ctx,t=$("u-text").value.replace(/\s+/g," ").trim(),o=chosen()[0]||"",set={};
-  if(gone)set.gone=1;else{if(!t){say("The sub-task cannot be empty.");return;}if(t!==q.text)set.text=t;if(o!==q.o)set.o=o;}
-  if(!Object.keys(set).length){ctx.sub=null;sheetTix(x,n);return;}
-  $("e-save").disabled=true;say("Saving");sendSub(x,n,q,set,function(){if(ctx===mine){ctx.sub=null;sheetTix(x,n);}});}
 // Comments
 function comText(t){var h=esc(t);PPL.slice().sort(function(a,b){return b.length-a.length;}).forEach(function(p){h=h.replace(new RegExp("@"+esc(p).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![A-Za-z0-9])","gi"),function(m){return '<mark>'+m+'</mark>';});});return h;}
 function ago(v){var d=new Date(v);return isNaN(d)?"":fmt(d.getTime())+", "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);}
@@ -1160,7 +1190,7 @@ function saveNew(){var t=$("n-title").value.replace(/\s+/g," ").trim(),v=$("n-du
     if(r&&r.ok){take(r);if(ctx===mine){ctx.fresh=0;var k=r.key.split("|");openKey(k[0],+k[1]);}}
     else if(r&&r.error==="auth")signOut();else if(ctx===mine){b.disabled=false;say("Could not save. Try again.");}
   }).catch(function(){if(ctx===mine){b.disabled=false;say("Could not save. Check your connection and try again.");}});}
-function unsaved(){if(edited().length)return true;var c=$("c-in"),t=$("n-title"),u=$("u-text");return !!(c&&c.value.trim()||ctx&&ctx.fresh&&t&&t.value.trim()||ctx&&ctx.sub&&u&&(u.value.trim()!==ctx.sub.text||(chosen()[0]||"")!==ctx.sub.o));}
+function unsaved(){var c=$("c-in"),t=$("n-title");return !!(c&&c.value.trim()||ctx&&ctx.fresh&&t&&t.value.trim());}
 function ymd(t){var d=new Date(t);return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
 function histLine(x,r){var q=function(v){return '"'+esc(v)+'"';},day=function(v){return v?fmt(iso(v)):"no date";},t;
   if(r.field==="title")t="renamed it from "+q(r.from)+" to "+q(r.to);
@@ -1180,31 +1210,47 @@ function loadHist(x,quiet){post({action:"ticket",id:x.id,token:TOK}).then(functi
     if(!r||!r.ok){el.innerHTML='<p>History is not available right now.</p>';if(!quiet)$("s-com").innerHTML='<p>Comments are not available right now.</p>';return;}
     if(!quiet)drawComs(r.comments);el.innerHTML=r.history.length?'<ul>'+r.history.map(function(q){return histLine(x,q);}).join("")+'</ul>':'<p>No changes yet.</p>';
   }).catch(function(){var el=$("s-hist");if(el&&ctx&&ctx.x===x){el.innerHTML='<p>Could not load the history. Check your connection.</p>';if(!quiet)$("s-com").innerHTML='<p>Could not load the comments. Check your connection.</p>';}});}
-function sheetEdit(x,n){var os=owners(x),was={title:deliv(x,n),desc:desc(x),owner:x.o,due:ymd(dueDay(x,n))},multi=x.s!==x.e;
-  openSheet('<form id="s-edit" class="s-edit" novalidate><h2>Edit ticket</h2>'
-    +'<label for="e-title">Title</label><textarea id="e-title" rows="2" maxlength="300">'+esc(was.title)+'</textarea>'
-    +'<label for="e-desc">Description</label><textarea id="e-desc" rows="5" maxlength="2000">'+esc(was.desc)+'</textarea>'
-    +'<label id="e-ol">Assignee</label><div class="e-ppl" role="group" aria-labelledby="e-ol">'+chips(os)+'</div>'
-    +'<label for="e-due">Due date</label><input id="e-due" type="date" value="'+was.due+'">'
-    +'<p class="s-hint">The ticket stays in sprint '+n+' even if you pick a later date.'+(multi?" The title and due date change for sprint "+n+" only. The description and assignee change for every sprint of this ticket.":"")+'</p></form>',
-    '<div class="s-msg" id="s-msg" role="status"></div><button class="btn" id="e-save" form="s-edit" type="submit">Save changes</button><button class="btn ghost" data-mact="uned">Cancel</button>',{x:x,n:n,was:was});}
-function edited(){if(!ctx||!ctx.was||!$("e-title"))return [];var x=ctx.x,n=ctx.n,w=ctx.was,on=chosen(),old=w.owner?w.owner.split(", "):[];
-  // keep the first owner first: people already on the ticket stay in their order, new ones go last
-  var own=old.filter(function(p){return on.indexOf(p)>=0;}).concat(on.filter(function(p){return old.indexOf(p)<0;})).join(", ");
-  var v={title:$("e-title").value.replace(/\s+/g," ").trim(),desc:$("e-desc").value.replace(/\r/g,"").trim(),owner:own,due:$("e-due").value};
-  return ["title","desc","owner","due"].filter(function(f){return v[f]!==w[f];}).map(function(f){return {key:x.id+"|"+(f==="title"||f==="due"?n:0),field:f,from:w[f],to:v[f]};});}
-function saveEdit(){var c=edited(),x=ctx.x,n=ctx.n,mine=ctx,b=$("e-save");
-  if(!c.length){ctx.was=null;sheetTix(x,n);return;}
-  if(c.some(function(q){return q.field==="title"&&!q.to;})){say("The title cannot be empty.");$("e-title").focus();return;}
-  if(c.some(function(q){return q.field==="due"&&!/^\d{4}-\d\d-\d\d$/.test(q.to);})){say("Pick a due date.");$("e-due").focus();return;}
-  b.disabled=true;say("Saving");
-  post({action:"edit",changes:c,n:n,owners:x.o,title:deliv(x,n),token:TOK}).then(function(r){
-    if(r&&r.ok){take(r);if(ctx===mine){ctx.was=null;sheetTix(x,n);say("Saved for the team.");}return;}
-    if(r&&r.error==="auth"){signOut();return;}
-    if(ctx!==mine)return;b.disabled=false;
-    if(r&&r.error==="changed"){take(r);say("Someone else just changed this ticket. Cancel to see the new version, then edit again.");}
-    else say("Could not save. Try again.");
-  }).catch(function(){if(ctx===mine){b.disabled=false;say("Could not save. Check your connection and try again.");}});}
+// The box: one small window for one thing, on top of the ticket and next to what was clicked.
+var pop=null;
+function peopleList(on,one){var l=names().sort(function(a,b){return (on.indexOf(b)>=0)-(on.indexOf(a)>=0)||(a<b?-1:1);});
+  return '<div class="p-list" role="'+(one?"radiogroup":"group")+'" aria-label="People">'+(one?'<button type="button" role="radio" data-mpp="" aria-checked="'+!on.length+'"><i class="av unk" aria-hidden="true">?</i><span>No one</span><i class="box">'+CHECK+'</i></button>':"")+l.map(function(p){return '<button type="button" role="'+(one?"radio":"checkbox")+'" data-mpp="'+esc(p)+'" aria-checked="'+(on.indexOf(p)>=0)+'">'+av(p)+'<span>'+esc(p)+(p===M.me?" (you)":"")+'</span><i class="box">'+CHECK+'</i></button>';}).join("")+'</div>';}
+function openPop2(el,o){var multi=o.x.s!==o.x.e,all=multi?'<p class="s-hint">This changes it in every sprint of this ticket.</p>':"",b="",T={title:"Title",desc:"Description",owner:"Assignee",due:"Due date",subtext:"Sub-task",subowner:"Assign sub-task"}[o.f];
+  pop=o;o.sel=el.dataset.mfld?'[data-mfld="'+o.f+'"]':el.dataset.msubo?'[data-msubo="'+o.q.id+'"]':'[data-msub="'+o.q.id+'"]';
+  if(o.f==="title")b='<textarea id="p-in" rows="3" maxlength="300" dir="auto" aria-label="Title">'+esc(o.was)+'</textarea>';
+  else if(o.f==="desc")b='<textarea id="p-in" rows="6" maxlength="2000" dir="auto" aria-label="Description">'+esc(o.was)+'</textarea>'+all;
+  else if(o.f==="subtext")b='<textarea id="p-in" rows="2" maxlength="300" dir="auto" aria-label="Sub-task">'+esc(o.was)+'</textarea>';
+  else if(o.f==="due")b='<input id="p-in" type="date" aria-label="Due date" value="'+o.was+'"><p class="s-hint">The ticket stays in sprint '+o.n+' even if you pick a later date.</p>';
+  else b=peopleList(o.was?o.was.split(", "):[],o.f==="subowner")+(o.f==="owner"?all:"");
+  $("mpop-c").innerHTML='<form id="p-form" novalidate><div class="p-h"><h3 id="p-t">'+T+'</h3><button type="button" class="p-x" data-mact="popx" aria-label="Close"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4l10 10M14 4 4 14"/></svg></button></div>'+b+'<div class="s-msg" id="p-msg" role="status"></div><div class="p-f">'+(o.f==="subtext"?'<button type="button" class="linkbtn s-del" data-mact="subdel">Delete</button>':"")+'<button class="btn" id="p-save">Save</button></div></form>';
+  $("mpop").hidden=false;$("mpop-c").className="mpop-c"+(o.f==="due"?" slim":"");place();var i=$("p-in")||$("mpop-c").querySelector('[aria-checked="true"]')||$("p-save");i.focus({preventScroll:true});if(i.select&&o.f!=="due"&&o.f!=="desc")i.setSelectionRange(i.value.length,i.value.length);}
+function place(){if(!pop)return;var c=$("mpop-c"),a=root.querySelector(pop.sel),v=window.visualViewport,vh=v?v.height:innerHeight,vt=v?v.offsetTop:0,vw=innerWidth,q=a?a.getBoundingClientRect():{left:16,bottom:80,top:80,right:200},w,hh,l,t;
+  c.style.maxHeight=(vh-24)+"px";w=c.offsetWidth;hh=c.offsetHeight;l=pop.f==="subowner"?q.right-w:q.left-4;t=q.bottom+8;
+  if(t+hh>vt+vh-12)t=q.top-8-hh>=vt+12?q.top-8-hh:vt+vh-12-hh;
+  c.style.left=Math.max(12,Math.min(vw-w-12,l))+"px";c.style.top=Math.max(vt+12,t)+"px";}
+window.addEventListener("resize",place);if(window.visualViewport)window.visualViewport.addEventListener("resize",place);
+function popVal(){if(!pop)return null;var i=$("p-in");if(pop.f==="owner"||pop.f==="subowner"){var on=[].map.call($("mpop-c").querySelectorAll('[data-mpp][aria-checked="true"]'),function(b){return b.dataset.mpp;}).filter(String),old=pop.was?pop.was.split(", "):[];
+    // people already on the ticket keep their order, new ones go last
+    return old.filter(function(p){return on.indexOf(p)>=0;}).concat(on.filter(function(p){return old.indexOf(p)<0;}).sort()).join(", ");}
+  return pop.f==="desc"?i.value.replace(/\r/g,"").trim():pop.f==="due"?i.value:i.value.replace(/\s+/g," ").trim();}
+function popDirty(){return !!pop&&popVal()!==pop.was;}
+function closePop2(force){if(!pop)return true;if(!force&&popDirty()&&!window.confirm("Close without saving your changes?"))return false;var s=pop.sel;pop=null;$("mpop").hidden=true;$("mpop-c").innerHTML="";var a=root.querySelector(s);if(a)a.focus({preventScroll:true});return true;}
+function pmsg(t){var el=$("p-msg");if(el){el.textContent=t;place();}}
+function savePop(gone){var o=pop,v=popVal(),b=$("p-save");if(!o||b.disabled)return;
+  if(!gone&&v===o.was){closePop2(true);return;}
+  if(!gone&&!v&&(o.f==="title"||o.f==="subtext")){pmsg(o.f==="title"?"The title cannot be empty.":"The sub-task cannot be empty.");return;}
+  if(o.f==="due"&&!/^\d{4}-\d\d-\d\d$/.test(v)){pmsg("Pick a due date.");return;}
+  function bad(t){if(pop===o){b.disabled=false;pmsg(t);}}
+  var req=o.q?{action:"sub",key:key(o.x,o.n),sub:o.q.id,text:o.q.base||o.q.text,set:gone?{gone:1}:o.f==="subowner"?{o:v}:{text:v}}
+    :{action:"edit",changes:[{key:o.x.id+"|"+(o.f==="title"||o.f==="due"?o.n:0),field:o.f,from:o.was,to:v}],n:o.n,owners:o.x.o};
+  req.title=deliv(o.x,o.n);req.token=TOK;b.disabled=true;pmsg("Saving");
+  post(req).then(function(r){
+    if(r&&r.ok){take(r);if(pop===o)closePop2(true);if(!ctx||ctx.x!==o.x)return;
+      if(canEdit(o.x)!==ctx.ed){var c=$("c-in"),t=c?c.value:"";sheetTix(o.x,ctx.n);if(t)$("c-in").value=t;}else{drawFields();drawSubs();loadHist(o.x,true);}
+      if(!pop&&$("mpop").hidden){var a=root.querySelector(o.sel);if(a)a.focus({preventScroll:true});}return;}
+    if(r&&r.error==="auth"){closePop2(true);signOut();return;}
+    if(r&&r.error==="changed"){take(r);if(pop===o){o.was=o.f==="title"?deliv(o.x,o.n):o.f==="desc"?desc(o.x):o.f==="owner"?o.x.o:ymd(dueDay(o.x,o.n));bad("Someone else just changed this. The ticket behind this box shows their version. Save again to replace it with yours.");}return;}
+    bad("Could not save. Try again.");
+  }).catch(function(){bad("Could not save. Check your connection and try again.");});}
 function sheetSprint(k){var all=inSp(k),h='<p class="s-meta">'+range(k)+'</p><h2>Sprint '+k+": "+esc(SPRINTS[k-1].f)+'</h2><p>'+esc(SPRINTS[k-1].g)+'</p>';
   ["elm","arq"].forEach(function(t){var l=all.filter(function(x){return x.t===t;});if(l.length)h+='<h3>'+TEAMS[t]+' <span>'+l.length+' to deliver</span></h3><div class="mrows">'+l.map(function(x){return row(x,k,1);}).join("")+'</div>';});
   openSheet(h,'<button class="btn" data-mteam="'+k+'">See who is on what</button>');}
@@ -1231,18 +1277,16 @@ function tryGate(step,v){var b=$("g-go");b.textContent="One second";b.disabled=t
       else gate("code",r&&r.error==="slow"?"Too many tries. Go back and ask for a new code.":"Nope, that is not the code. Try again.");}).catch(net);}
 function sheetHow(){var c=$("page-how").cloneNode(true),hd=c.querySelector(".hero");if(hd)hd.parentNode.removeChild(hd);openSheet('<h2>How we work</h2><div class="how-in">'+c.innerHTML+'</div>');}
 
-function leave(go){var c=$("c-in");if(c&&c.value.trim()&&!window.confirm("Leave without sending your comment?"))return;go();}
 root.addEventListener("input",function(e){if(e.target.id==="c-in")atList();else if(e.target.id==="n-due")newHint();else if(e.target.id==="n-team")$("n-proj").innerHTML=projs(e.target.value);});
 root.addEventListener("click",function(e){
   if(skip){skip=false;return;}
+  if(e.target===$("mpop")){closePop2();return;}
   if(e.target===$("msheet")){closeSheet();return;}
   var b=e.target.closest("button,a");if(!b||b.tagName==="A")return;var d=b.dataset,k,on,tk;
   if(b.id==="msheet-x"){closeSheet();}
   else if(d.mtab){tab(d.mtab);}
   else if(d.mact==="who"){sheetWho();}
-  else if(d.mact==="edit"&&ctx){leave(function(){sheetEdit(ctx.x,ctx.n);});}
-  else if(d.mact==="uned"&&ctx){ctx.was=ctx.sub=null;sheetTix(ctx.x,ctx.n);}
-  else if(d.mown!==undefined){on=b.getAttribute("aria-pressed")!=="true";if(d.one)[].forEach.call(b.parentNode.children,function(q){q.setAttribute("aria-pressed","false");});b.setAttribute("aria-pressed",on);}
+  else if(d.mown!==undefined){on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",on);}
   else if(d.mact==="how"){sheetHow();}
   else if(d.mact==="nosy"){gate("nope");}
   else if(d.mact==="gcode"){gate("email");}
@@ -1254,8 +1298,11 @@ root.addEventListener("click",function(e){
   else if(d.mch){sheetCh(+d.mch);}
   else if(d.mteam){M.sp=+d.mteam;closeSheet();tab("team");}
   else if(d.mtick&&ctx){k=ctx.x;tk=subsOf(k).filter(function(q){return q.id===d.mtick;})[0];if(tk){on=!tk.done;buzz();SUBS[k.id]=SUBS[k.id]||{};SUBS[k.id][tk.id]={text:tk.text,o:tk.o,done:on?1:0,gone:0};drawSubs();sendSub(k,ctx.n,tk,{done:on?1:0});}}
-  else if(d.msub&&ctx){tk=subsOf(ctx.x).filter(function(q){return q.id===d.msub;})[0];if(tk)leave(function(){sheetSub(ctx.x,ctx.n,tk);});}
-  else if(d.mact==="subdel"&&ctx&&ctx.sub){if(window.confirm("Delete this sub-task for everyone?"))saveSub(true);}
+  else if((d.msub||d.msubo)&&ctx){tk=subsOf(ctx.x).filter(function(q){return q.id===(d.msub||d.msubo);})[0];if(tk)openPop2(b,{f:d.msub?"subtext":"subowner",x:ctx.x,n:ctx.n,q:tk,was:d.msub?tk.text:tk.o});}
+  else if(d.mfld&&ctx){k=ctx.x;openPop2(b,{f:d.mfld,x:k,n:ctx.n,was:d.mfld==="title"?deliv(k,ctx.n):d.mfld==="desc"?desc(k):d.mfld==="owner"?k.o:ymd(dueDay(k,ctx.n))});}
+  else if(d.mpp!==undefined){on=b.getAttribute("aria-checked")!=="true";if(b.getAttribute("role")==="radio"){on=true;[].forEach.call(b.parentNode.children,function(q){q.setAttribute("aria-checked","false");});}b.setAttribute("aria-checked",on);}
+  else if(d.mact==="popx"){closePop2();}
+  else if(d.mact==="subdel"&&pop){if(window.confirm("Delete this sub-task for everyone?"))savePop(true);}
   else if(d.mact==="notes"){sheetNotes();}
   else if(d.mact==="new"){sheetNew();}
   else if(d.mnote){k=d.mnote.split("|");if(!openKey(k[0],+k[1]))closeSheet();}
@@ -1269,10 +1316,9 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSheet()
 window.addEventListener("popstate",function(){closeSheet(true);});
 root.addEventListener("submit",function(e){if(e.target.id==="g-form"){e.preventDefault();tryGate(e.target.dataset.step,$("g-in").value);return;}
   if(e.target.id==="s-new"){e.preventDefault();if(!$("e-save").disabled)saveNew();return;}
-  if(e.target.id==="s-subed"){e.preventDefault();if(ctx&&ctx.sub&&!$("e-save").disabled)saveSub();return;}
   if(e.target.id==="c-form"){e.preventDefault();if(ctx)sendCom();return;}
   if(e.target.id==="sub-form"){e.preventDefault();var ni=$("sub-in"),nv=ni.value.replace(/\s+/g," ").trim();if(!nv||!ctx)return;ni.value="";ni.disabled=true;subMsg("Saving");sendSub(ctx.x,ctx.n,null,{text:nv});return;}
-  if(e.target.id==="s-edit"){e.preventDefault();if(ctx&&ctx.was&&!$("e-save").disabled)saveEdit();return;}
+  if(e.target.id==="p-form"){e.preventDefault();savePop();return;}
   if(e.target.id!=="s-pass")return;e.preventDefault();PASS=$("s-pw").value;ls("elm-pass",PASS);var p=pend;pend=null;say("");if(p)setStatus(p.x,p.n,p.s);});
 document.addEventListener("visibilitychange",function(){if(!document.hidden)pull();});
 setInterval(function(){if(!document.hidden)pull();},60000);
