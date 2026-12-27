@@ -6,6 +6,8 @@
 <title>Elm and Arqam Clubhouse roadmap</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Elm">
 <meta name="theme-color" content="#D43840">
 <meta name="robots" content="noindex,nofollow">
 <meta name="claude:search" content="A two-month roadmap for two teams, Elm and Arqam Clubhouse, in eight one-week sprints. On a computer it shows a timeline, a calendar for each sprint and project cards, with a popup for each ticket. On a phone it opens as a personal week view: your tickets for the sprint, the team, and the road to opening. Minimal planning page in Elm's red and cream.">
@@ -863,6 +865,16 @@ html.is-wide .msheet.out .msheet-c{animation-name:mright}
 .sub-t[data-msub],.sub-o{border-radius:10px}
 .sub-o{display:flex;flex:none;align-items:center;gap:8px;min-height:44px;margin-right:-8px;border:0;background:none;padding:0 8px;font-size:15px;color:var(--muted)}
 .sub-o .av{width:26px;height:26px;font-size:11px}
+.mtoast{position:fixed;z-index:50;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));display:flex;justify-content:center;pointer-events:none}
+.mtoast[hidden]{display:none}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:12px;max-width:440px;min-height:52px;border:0;border-radius:18px;padding:12px 18px 12px 14px;background:var(--ink);text-align:left;font-size:15px;line-height:1.3;box-shadow:0 14px 40px rgba(42,35,32,.3);animation:mdrop .22s cubic-bezier(.16,1,.3,1)}
+.m .toast{color:var(--bg)}
+.toast small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-top:2px;font-size:14px;opacity:.8;overflow-wrap:anywhere}
+@keyframes mdrop{from{opacity:0;transform:translateY(-14px)}}
+.ncard{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:6px 0 16px;border-radius:18px;padding:16px;background:var(--soft)}
+.ncard>div:first-child{flex:1;min-width:200px}.ncard b,.ncard span{display:block}.ncard span{font-size:15px;color:var(--muted);line-height:1.4}
+.ncard .btn{min-height:44px;padding:0 20px;font-size:15px}.ncard .s-msg{flex-basis:100%;min-height:0;padding:0}.ncard .s-msg:empty{display:none}
+html.is-wide #mv-me .ncard.me{grid-column:1/-1;margin:0 0 24px}
 .mpop{position:fixed;inset:0;z-index:36;background:rgba(42,35,32,.18)}
 .mpop[hidden]{display:none}
 .mpop-c{position:absolute;display:flex;width:min(340px,calc(100vw - 24px));box-sizing:border-box;overflow:hidden;border:1px solid var(--hair);border-radius:20px;background:var(--bg);box-shadow:0 18px 50px rgba(42,35,32,.28);animation:mfin .12s ease-out}
@@ -972,6 +984,7 @@ html.is-wide #mv-me{position:relative}html.is-wide #mv-me .addbtn{position:absol
     <div class="msheet-f" id="msheet-f" hidden></div>
   </div></div>
   <div class="mpop" id="mpop" hidden><div class="mpop-c" id="mpop-c" role="dialog" aria-modal="true" aria-labelledby="p-t"></div></div>
+  <div class="mtoast" id="mtoast" role="status" hidden></div>
 </div>
 
 <script>
@@ -982,6 +995,8 @@ function js(k){try{return JSON.parse(ls(k)||"{}")||{};}catch(e){return {};}}
 var API=window.ELM_API||"https://script.google.com/macros/s/AKfycbzWziPBuJ8vwG44NwvOX819htYl_IlKxt88OBdot26suDLooNH8O5NF-WRs45E42j8d/exec";
 var ADM={Abdullah:1,Test:1},SK=["backlog","todo","doing","done"],SL={backlog:"Backlog",todo:"To do",doing:"In progress",done:"Done"};
 var TOK=ls("elm-tok")||"",IN=!!TOK&&!!ls("elm-me"),gEmail="",gName="";
+var COMS=js("elm-coms"),HIST={},PUB="",DRAFT=null; // comments and history per ticket, the key for phone notifications, a new ticket that failed to save
+var PEND=0,SEQ=0,LINE=Promise.resolve(); // changes on their way to the sheet
 var PPL=[],SUBS=js("elm-subs"),NOTES=[],V=+ls("elm-v")||0; // V: what the shared script can do. Editing needs 4.
 setTickets(js("elm-new").l);setEdits(js("elm-ed"));
 var STAT=js("elm-stat"),PASS=ls("elm-pass")||"",pend=null;
@@ -1024,7 +1039,7 @@ function drawBell(){var u=NOTES.filter(function(q){return !q.read;}).length,b=$(
 function drawTop(){drawBell();$("mwho").innerHTML=M.who?av(M.who):"Pick your name";$("mwho").setAttribute("aria-label","You are "+(M.who||"signed in")+". Account");}
 
 function drawMe(){var n=curSp(),raw=rawSp(),a=S0+(n-1)*7*DAY,left=Math.round((a+6*DAY-t0())/DAY),h="",i,t,d,c,k;
-  h+='<h1 class="mh1">'+(M.who?"Hi "+esc(M.who):"This week")+'</h1><p class="msub">'+LONG[new Date().getDay()]+", "+fmt(t0())+'</p>'+addBtn();
+  h+='<h1 class="mh1">'+(M.who?"Hi "+esc(M.who):"This week")+'</h1><p class="msub">'+LONG[new Date().getDay()]+", "+fmt(t0())+'</p>'+addBtn()+pushHint();
   var head=raw<1?"Starts "+dn(S0)+", "+fmt(S0):raw>8?"Roadmap complete":left===0?"Last day":left===1?"1 day left":left+" days left";
   h+='<div class="me-a"><button class="mweek" data-mstop="'+n+'" aria-label="'+head+'. Sprint '+n+' of 8. Open the sprint goal"><h2>'+head+'</h2><p>Sprint '+n+' of 8. '+esc(SPRINTS[n-1].f)+'.</p><ol class="beads" aria-hidden="true">';
   for(i=0;i<7;i++){t=a+i*DAY;d=new Date(t).getDay();c=(raw>8||t<t0())?"past":t===t0()?"now":"";h+='<li class="'+c+'"><i></i>'+DOW[d].charAt(0)+'</li>';}
@@ -1082,31 +1097,46 @@ function paint(s){var c=$("s-cta");if(c){c.dataset.mset=NEXT[s][0];c.textContent
 function keepStat(){ls("elm-stat",JSON.stringify(STAT));}
 function merge(st){if(!st)return;STAT=st;keepStat();redraw();}
 function post(o){return fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(o)}).then(function(r){return r.json();});}
-function take(r){V=r.v||0;ls("elm-v",V);if(r.names)PPL=r.names;if(r.notes)NOTES=r.notes;if(r.subs){SUBS=r.subs;ls("elm-subs",JSON.stringify(SUBS));}
+// Every change shows on screen at once and is sent in the background, one after the other. If it fails, undo() puts the old value back.
+function change(o,undo,done,fail){if(API&&!TOK){signOut();return;}o.token=TOK;PEND++;SEQ++;var t=TOK,p=LINE.then(function(){return t===TOK?post(o):{error:"gone"};});LINE=p.catch(function(){});
+  p.catch(function(){return {error:"net"};}).then(function(r){PEND--;if(t!==TOK)return;
+    if(r&&r.ok){if(!PEND){if(r.edits)take(r);else pull();}if(done)done(r);}
+    else if(r&&r.error==="auth")signOut();
+    else{if(undo)undo();redraw();refresh();if(r&&r.error==="changed"&&!PEND)take(r);else if(!PEND&&r&&r.error!=="net")pull();
+      var m=r&&r.error==="changed"?"Someone else just changed this. The ticket shows their version.":r&&r.error==="net"?"Not saved. Check your connection.":"Not saved. Try again.";if(!fail||!fail(m))toast(m);}
+  });}
+window.addEventListener("beforeunload",function(e){if(PEND){e.preventDefault();e.returnValue="";}});
+// Bring the open ticket up to date without touching what the person is typing.
+function refresh(){if(!ctx||!ctx.x||!$("f-title")||ITEMS.indexOf(ctx.x)<0)return;var x=ctx.x,n=ctx.n,c=$("c-in");
+  if(full()&&canEdit(x)!==ctx.ed){var t=c?c.value:"",s=$("msheet-b").scrollTop;sheetTix(x,n);if($("c-in"))$("c-in").value=t;$("msheet-b").scrollTop=s;return;}
+  drawFields();if(full()){drawSubs();drawComs(COMS[x.id]);}paint(stat(x,n));}
+function put(el,html){if(el&&el._h!==html){el._h=html;el.innerHTML=html;return true;}return false;}
+var toT=0;
+function toast(t,o){o=o||{};var el=$("mtoast");el.className="mtoast";void el.offsetWidth;el.innerHTML='<button class="toast in"'+(o.key?' data-mnote="'+esc(o.key)+'"':' data-mact="'+(o.act||"toastx")+'"')+'>'+(o.by?av(o.by):"")+'<span>'+t+'</span></button>';el.hidden=false;clearTimeout(toT);toT=setTimeout(function(){el.hidden=true;},o.ms||5000);}
+function ring(){var top=NOTES.length?NOTES[0].at:"",last=ls("elm-nt")||"";if(!NOTES.length)return;ls("elm-nt",top>last?top:last);
+  try{if(navigator.setAppBadge)navigator.setAppBadge(NOTES.filter(function(q){return !q.read;}).length).catch(function(){});}catch(e){}
+  if(!last||document.hidden)return;var f=NOTES.filter(function(q){return !q.read&&q.at>last;});if(!f.length)return;buzz();
+  if(f.length===1)toast('<b>'+esc(f[0].by)+'</b> '+(NT[f[0].type]||"made a change")+'<small dir="auto">'+esc(f[0].text)+'</small>',{by:f[0].by,key:f[0].key,ms:7000});
+  else toast('<b>'+f.length+' new notifications</b><small>The latest is from '+esc(f[0].by)+'</small>',{by:f[0].by,act:"notes",ms:7000});}
+function take(r){if(r.coms){COMS=r.coms;ls("elm-coms",JSON.stringify(COMS));}if(r.push&&!PUB){PUB=r.push;setTimeout(keepPush,0);}
+  if(r.edits){V=r.v||0;ls("elm-v",V);}if(r.names)PPL=r.names;if(r.notes)NOTES=r.notes;if(r.subs){SUBS=r.subs;ls("elm-subs",JSON.stringify(SUBS));}
   if(r.tickets){setTickets(r.tickets);ls("elm-new",JSON.stringify({l:r.tickets}));}
-  if(r.edits){setEdits(r.edits);ls("elm-ed",JSON.stringify(ED));if(M.legacy){drawBoard();drawProjects();drawSprint(curSprint);}}if(r.statuses)merge(r.statuses);else redraw();if(ctx&&ctx.x){if(ITEMS.indexOf(ctx.x)>=0)drawFields();}openLink();}
+  if(r.edits){setEdits(r.edits);ls("elm-ed",JSON.stringify(ED));if(M.legacy){drawBoard();drawProjects();drawSprint(curSprint);}}if(r.statuses)merge(r.statuses);else redraw();refresh();if(r.notes)ring();openLink();}
 // A link from an email: #t=ELM-2.1 opens that ticket once the person is signed in.
 var link=/^#t=([A-Z]+-\d+)\.([1-8])$/.exec(location.hash);
 window.addEventListener("hashchange",function(){var m=/^#t=([A-Z]+-\d+)\.([1-8])$/.exec(location.hash);if(m){link=m;if(IN)pull();}});
 function openLink(){if(!link||!IN||M.legacy)return;var l=link;link=null;try{history.replaceState(null,"",location.pathname);}catch(e){}openKey(l[1],+l[2]);}
 function openKey(id,n){var x=ITEMS.filter(function(q){return q.id===id;})[0];if(!x)return false;while(n<=x.e&&!deliv(x,n))n++;if(!deliv(x,n))for(n=x.s;n<=x.e&&!deliv(x,n);)n++;if(!deliv(x,n))return false;sheetTix(x,n);return true;}
 function full(){return !!(API&&TOK&&V>=4);}
-function pull(){if(!API||!TOK)return;var t=TOK;post({action:"load",token:t}).then(function(r){if(t!==TOK)return;if(r&&r.ok)take(r);else if(r&&r.error==="auth")signOut();else if(r&&r.error==="bad"){V=0;ls("elm-v",0);pullOld();}}).catch(function(){});}
+function pull(){if(!API||!TOK||PEND)return;var t=TOK,q=SEQ;post({action:"load",token:t}).then(function(r){if(t!==TOK||q!==SEQ)return;if(r&&r.ok)take(r);else if(r&&r.error==="auth")signOut();else if(r&&r.error==="bad"){V=0;ls("elm-v",0);pullOld();}}).catch(function(){});}
 function pullOld(){fetch(API).then(function(r){return r.json();}).then(function(r){if(r&&r.ok)merge(r.statuses);}).catch(function(){});}
 function askPass(x,n,s,err){var el=$("s-msg");if(!el)return;pend={x:x,n:n,s:s};
   el.innerHTML='<form class="passf" id="s-pass"><label for="s-pw">'+(err||"Enter the team passcode once, so your changes save for everyone.")+'</label><div><input id="s-pw" type="password" autocomplete="off" required><button class="btn">Save</button></div></form>';$("s-pw").focus();}
 function setStatus(x,n,s){
-  if(API&&!TOK){signOut();return;}
-  var k=key(x,n),prev=STAT[k];
-  function back(t){if(prev)STAT[k]=prev;else delete STAT[k];keepStat();M.just=null;redraw();paint(stat(x,n));say(t);}
-  buzz();STAT[k]={s:s,by:M.me,at:new Date().toISOString()};keepStat();M.just=s==="done"?k:null;redraw();paint(s);
-  if(!API){say("Saved on this device only. Sharing with the team is not switched on yet.");return;}
-  say("Saving");
-  post({key:k,status:s,who:M.who,title:deliv(x,n),owners:x.o,token:TOK}).then(function(r){
-    if(r&&r.ok){STAT=r.statuses||STAT;keepStat();redraw();paint(stat(x,n));say("Saved for the team.");if(ctx&&full())loadHist(ctx.x,true);}
-    else if(r&&r.error==="auth"){back("");signOut();}
-    else back("Could not save. Try again.");
-  }).catch(function(){back("Could not save. Check your connection and try again.");});}
+  var k=key(x,n),prev=STAT[k];if(stat(x,n)===s)return;
+  buzz();STAT[k]={s:s,by:M.me,at:new Date().toISOString()};keepStat();M.just=s==="done"?k:null;redraw();paint(s);say("Saving");
+  change({action:V>=5?"status":undefined,key:k,status:s,who:M.who,title:deliv(x,n),owners:x.o},function(){if(prev)STAT[k]=prev;else delete STAT[k];keepStat();M.just=null;},
+    function(){if(ctx&&ctx.x===x&&ctx.n===n){say(PEND?"Saving":"Saved for the team.");loadHist(x);}},function(m){if(ctx&&ctx.x===x&&$("s-msg")){say(m);return true;}});}
 function openSheet(body,foot,c){ctx=c||null;if($("msheet").hidden)lastFocus=document.activeElement;$("msheet-b").innerHTML=body;$("msheet-f").innerHTML=foot||"";$("msheet-f").hidden=!foot;
   clearTimeout(outT);$("msheet").classList.remove("out");var was=$("msheet").hidden;$("msheet").hidden=false;document.documentElement.style.overflow="hidden";$("msheet-b").scrollTop=0;$("msheet-c").focus();
   if(was){try{history.pushState({ms:1},"");}catch(e){}}}
@@ -1136,60 +1166,81 @@ function sheetTix(x,n){var d=dueDay(x,n),k=key(x,n),s=stat(x,n),r=STAT[k],q,t;
 var PEN='<svg class="pen" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.8 2.8l2.4 2.4L5.6 12.8l-3 .6.6-3z"/></svg>';
 // Title, due date, assignee and description. Whoever may edit clicks the thing itself and gets a small box for just that.
 function drawFields(){if(!ctx||!ctx.x||!$("f-title"))return;var x=ctx.x,n=ctx.n,ed=canEdit(x)&&full(),d=desc(x);
-  function f(id,name,inner){$("f-"+id).innerHTML=ed?'<button class="fld fld-'+id+'" data-mfld="'+id+'" aria-haspopup="dialog" aria-label="'+esc(name)+'">'+inner+PEN+'</button>':inner;}
-  $("f-title").innerHTML='<h2>'+(ed?'<button class="fld" data-mfld="title" aria-haspopup="dialog">'+esc(deliv(x,n))+PEN+'</button>':esc(deliv(x,n)))+'</h2>';
+  function f(id,name,inner){put($("f-"+id),ed?'<button class="fld fld-'+id+'" data-mfld="'+id+'" aria-haspopup="dialog" aria-label="'+esc(name)+'">'+inner+PEN+'</button>':inner);}
+  put($("f-title"),'<h2>'+(ed?'<button class="fld" data-mfld="title" aria-haspopup="dialog">'+esc(deliv(x,n))+PEN+'</button>':esc(deliv(x,n)))+'</h2>');
   f("due","Change the due date. "+due(dueDay(x,n)),'<span class="s-due">'+due(dueDay(x,n))+'</span>');
   f("owner","Change the assignee. "+(x.o||"No owner yet"),'<span class="s-ppl">'+(x.o?owners(x).map(function(p){return '<span>'+av(p)+esc(p)+(p===M.who?" (you)":"")+'</span>';}).join(""):'<span><i class="av unk" aria-hidden="true">?</i>'+(ed?"Assign someone":"No owner yet")+'</span>')+'</span>');
-  if(d||ed)f("desc",d?"Change the description. "+d:"Add a description",'<span class="s-desc'+(d?"":" none")+'" dir="auto">'+esc(d||"Add a description")+'</span>');else $("f-desc").innerHTML="";}
+  if(d||ed)f("desc",d?"Change the description. "+d:"Add a description",'<span class="s-desc'+(d?"":" none")+'" dir="auto">'+esc(d||"Add a description")+'</span>');else put($("f-desc"),"");}
 // Sub-tasks: the plan's steps (p0, p1...) plus the ones people add, with what changed on top.
 function subsOf(x){var o=SUBS[x.id]||{},l=x.subs.map(function(t,i){var q=o["p"+i];return q?{id:"p"+i,text:q.text,o:q.o,done:q.done,gone:q.gone,base:t}:{id:"p"+i,text:t,o:"",done:0,base:t};});
-  Object.keys(o).forEach(function(k){if(k.charAt(0)==="s"){var q=o[k];l.push({id:k,text:q.text,o:q.o,done:q.done,gone:q.gone});}});return l.filter(function(q){return !q.gone;});}
+  Object.keys(o).forEach(function(k){if(k.charAt(0)==="s"){var q=o[k];l.push({id:k,text:q.text,o:q.o,done:q.done,gone:q.gone,wait:q.wait});}});return l.filter(function(q){return !q.gone;});}
 window.ELM_SUBS=function(x){return subsOf(x).map(function(q){return q.text;});};
 function canTick(x,q){return canEdit(x)||q.o===M.me;}
-function drawSubs(){var el=$("s-subs");if(!el||!ctx)return;var x=ctx.x,l=subsOf(x),ed=canEdit(x),inp=$("sub-in"),txt=inp?inp.value:"",foc=inp&&document.activeElement===inp;
+function drawSubs(){var el=$("s-subs");if(!el||!ctx)return;var x=ctx.x,l=subsOf(x),ed=canEdit(x),inp=$("sub-in"),txt=inp?inp.value:"",foc=inp&&document.activeElement===inp,cur=foc?inp.selectionStart:0;
   $("s-cnt").textContent=l.length?l.filter(function(q){return q.done;}).length+" of "+l.length+" done":"";
-  el.innerHTML='<div class="mrows">'+l.map(function(q){var g=gl(q.done?"done":"todo"),who=q.o?av(q.o)+'<span class="sub-n">'+esc(q.o)+'</span>':(ed?"Assign":"");
-    return '<div class="mrow sub">'+(canTick(x,q)?'<button class="sub-c" role="checkbox" aria-checked="'+!!q.done+'" aria-label="'+esc(q.text)+'" data-mtick="'+q.id+'">'+g+'</button>':'<span class="sub-c">'+g+'</span>')
+  if(!put(el,'<div class="mrows">'+l.map(function(q){var ed=canEdit(x)&&!q.wait,g=gl(q.done?"done":"todo"),who=q.o?av(q.o)+'<span class="sub-n">'+esc(q.o)+'</span>':(ed?"Assign":q.wait?"Saving":"");
+    return '<div class="mrow sub">'+(canTick(x,q)&&!q.wait?'<button class="sub-c" role="checkbox" aria-checked="'+!!q.done+'" aria-label="'+esc(q.text)+'" data-mtick="'+q.id+'">'+g+'</button>':'<span class="sub-c">'+g+'</span>')
       +(ed?'<button class="sub-t" data-msub="'+q.id+'" aria-haspopup="dialog"><b'+(q.done?' class="dn"':"")+'>'+esc(q.text)+'</b></button><button class="sub-o" data-msubo="'+q.id+'" aria-haspopup="dialog" aria-label="'+(q.o?"Assigned to "+esc(q.o)+". Change":"Assign someone")+'">'+who+'</button>':'<div class="sub-t"><b'+(q.done?' class="dn"':"")+'>'+esc(q.text)+'</b><small>'+who+'</small></div>')+'</div>';}).join("")+'</div>'
     +(l.length||ed?"":'<p class="s-hint">No sub-tasks yet.</p>')
-    +(ed?'<form class="passf subf" id="sub-form"><div><input id="sub-in" type="text" maxlength="300" autocomplete="off" aria-label="New sub-task" placeholder="Add a sub-task"><button class="btn">Add</button></div></form>':"")+'<div class="s-msg" id="sub-msg" role="status"></div>';
-  if(txt)$("sub-in").value=txt;if(foc&&$("sub-in"))$("sub-in").focus();}
+    +(ed?'<form class="passf subf" id="sub-form"><div><input id="sub-in" type="text" maxlength="300" autocomplete="off" aria-label="New sub-task" placeholder="Add a sub-task"><button class="btn">Add</button></div></form>':"")+'<div class="s-msg" id="sub-msg" role="status"></div>'))return;
+  if(txt)$("sub-in").value=txt;if(foc&&$("sub-in")){$("sub-in").focus();$("sub-in").setSelectionRange(cur,cur);}}
 function subMsg(t){var el=$("sub-msg");if(el)el.textContent=t;}
-function sendSub(x,n,q,set,ok){post({action:"sub",key:key(x,n),sub:q?q.id:"",text:q?q.base||q.text:"",set:set,title:deliv(x,n),token:TOK}).then(function(r){
-    if(r&&r.ok){take(r);if(ctx&&ctx.x===x){if(ok)ok();else drawSubs();if($("s-hist"))loadHist(x,true);}}
-    else if(r&&r.error==="auth")signOut();else{pull();if(ctx&&ctx.x===x){drawSubs();subMsg("Could not save. Try again.");say("Could not save. Try again.");}if($("e-save"))$("e-save").disabled=false;}
-  }).catch(function(){if($("e-save"))$("e-save").disabled=false;if(ctx&&ctx.x===x){drawSubs();subMsg("Could not save. Check your connection.");say("Could not save. Check your connection.");}});}
+function sendSub(x,n,q,set,fail){var m=SUBS[x.id]=SUBS[x.id]||{},id=q?q.id:"s-new"+(++SEQ),old=m[id],b=q||{text:"",o:"",done:0},v={text:b.text,o:b.o,done:b.done,gone:0};
+  Object.keys(set).forEach(function(k){v[k]=set[k];});if(!q)v.wait=1;m[id]=v;redraw();drawSubs();subMsg("");
+  change({action:"sub",key:key(x,n),sub:q?q.id:"",text:q?q.base||q.text:"",set:set,title:deliv(x,n)},function(){var s=SUBS[x.id]||{};if(old)s[id]=old;else delete s[id];},function(){if(ctx&&ctx.x===x)loadHist(x);},fail);}
 function chips(on){return names().map(function(p){return '<button type="button" data-mown="'+esc(p)+'"'+' aria-pressed="'+(on.indexOf(p)>=0)+'">'+esc(p)+'</button>';}).join("");}
 function chosen(){return [].map.call($("msheet-b").querySelectorAll('[data-mown][aria-pressed="true"]'),function(b){return b.dataset.mown;});}
 // Comments
 function comText(t){var h=esc(t);PPL.slice().sort(function(a,b){return b.length-a.length;}).forEach(function(p){h=h.replace(new RegExp("@"+esc(p).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![A-Za-z0-9])","gi"),function(m){return '<mark>'+m+'</mark>';});});return h;}
 function ago(v){var d=new Date(v);return isNaN(d)?"":fmt(d.getTime())+", "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);}
-function drawComs(l){var el=$("s-com");if(!el)return;el.innerHTML=l.length?'<ul>'+l.map(function(c){return '<li>'+av(c.by)+'<div><b>'+esc(c.by)+'</b><small class="c-w">'+ago(c.at)+'</small><p class="c-t" dir="auto">'+comText(c.text)+'</p>'+(c.by===M.me?'<button class="linkbtn c-del" data-mcdel="'+esc(c.id)+'">Delete</button>':"")+'</div></li>';}).join("")+'</ul>':'<p>No comments yet.</p>';}
-function sendCom(){var el=$("c-in"),t=el.value.trim(),x=ctx.x,mine=ctx,b=$("c-send");if(!t||b.disabled)return;b.disabled=true;$("c-msg").textContent="Sending";
-  function bad(m){if(ctx===mine){b.disabled=false;$("c-msg").textContent=m;}}
-  post({action:"comment",key:key(x,ctx.n),text:t,owners:x.o,title:deliv(x,ctx.n),token:TOK}).then(function(r){if(r&&r.ok){if(ctx===mine){b.disabled=false;el.value="";$("c-msg").textContent="";$("c-at").hidden=true;drawComs(r.comments);}}else if(r&&r.error==="auth")signOut();else bad("Could not send. Try again.");}).catch(function(){bad("Could not send. Check your connection.");});}
+function drawComs(l){var el=$("s-com");if(!el)return;if(!l){if(V>=5)l=[];else return;}put(el,l.length?'<ul>'+l.map(function(c){return '<li>'+av(c.by)+'<div><b>'+esc(c.by)+'</b><small class="c-w">'+ago(c.at)+'</small><p class="c-t" dir="auto">'+comText(c.text)+'</p>'+(c.wait?'<small>Sending</small>':c.by===M.me?'<button class="linkbtn c-del" data-mcdel="'+esc(c.id)+'">Delete</button>':"")+'</div></li>';}).join("")+'</ul>':'<p>No comments yet.</p>');}
+function sendCom(){var el=$("c-in"),t=el.value.trim(),x=ctx.x,n=ctx.n,l,c={id:"",by:M.me,text:t,at:new Date().toISOString(),wait:1};if(!t)return;l=COMS[x.id]=COMS[x.id]||[];l.push(c);el.value="";$("c-msg").textContent="";$("c-at").hidden=true;drawComs(l);
+  change({action:"comment",key:key(x,n),text:t,owners:x.o,title:deliv(x,n)},function(){var q=COMS[x.id]||[],i=q.indexOf(c);if(i>=0)q.splice(i,1);},function(r){if(!PEND&&r.comments){COMS[x.id]=r.comments;if(ctx&&ctx.x===x)drawComs(r.comments);}},
+    function(m){if(ctx&&ctx.x===x&&$("c-in")){var i=$("c-in");i.value=t+(i.value?"\n"+i.value:"");$("c-msg").textContent=m;return true;}toast(m+'<small dir="auto">'+esc(t.slice(0,120))+'</small>',{key:key(x,n),ms:9000});return true;});}
 function atWord(el){var m=/(^|\s)@([^\s@]*)$/.exec(el.value.slice(0,el.selectionStart));return m?m[2]:null;}
 function atList(){var el=$("c-in"),w=atWord(el),b=$("c-at"),l=w===null?[]:PPL.filter(function(p){return p!==M.me&&p.toLowerCase().indexOf(w.toLowerCase())===0;});b.hidden=!l.length;b.innerHTML=l.map(function(p){return '<button type="button" data-mat="'+esc(p)+'">@'+esc(p)+'</button>';}).join("");}
 function atPick(p){var el=$("c-in"),c=el.selectionStart,w=atWord(el)||"",a=el.value.slice(0,c-w.length)+p+" ";el.value=a+el.value.slice(c);el.focus();el.setSelectionRange(a.length,a.length);$("c-at").hidden=true;}
 // Notifications
 var NT={assigned:"assigned you a ticket",sub:"assigned you a sub-task",mention:"mentioned you",comment:"commented on a ticket you follow",due:"moved a due date",status:"changed a status"};
-function sheetNotes(){openSheet('<h2>Notifications</h2><p class="s-hint">You also get an email when someone assigns you something or mentions you.</p>'+(NOTES.length?'<div class="mrows">'+NOTES.map(function(q){return '<button class="mrow note'+(q.read?"":" new")+'" data-mnote="'+esc(q.key)+'">'+av(q.by)+'<span><span><b>'+esc(q.by)+'</b> '+(NT[q.type]||"made a change")+'</span><span class="note-t" dir="auto">'+esc(q.text)+'</span><small>'+ago(q.at)+'</small></span></button>';}).join("")+'</div>':'<div class="mempty"><b>Nothing new.</b><span>You will see it here when someone assigns you a ticket, mentions you or comments on your ticket.</span></div>'));
+function sheetNotes(){openSheet('<h2>Notifications</h2>'+pushCard()+(NOTES.length?'<div class="mrows">'+NOTES.map(function(q){return '<button class="mrow note'+(q.read?"":" new")+'" data-mnote="'+esc(q.key)+'">'+av(q.by)+'<span><span><b>'+esc(q.by)+'</b> '+(NT[q.type]||"made a change")+'</span><span class="note-t" dir="auto">'+esc(q.text)+'</span><small>'+ago(q.at)+'</small></span></button>';}).join("")+'</div>':'<div class="mempty"><b>Nothing new.</b><span>You will see it here when someone assigns you a ticket, mentions you or comments on your ticket.</span></div>'));
   if(NOTES.some(function(q){return !q.read;}))post({action:"seen",token:TOK}).then(function(r){if(r&&r.ok){NOTES=r.notes;drawBell();}}).catch(function(){});}
+// Phone notifications. Each person turns them on once per device.
+var IOS=/iPhone|iPad|iPod/.test(navigator.userAgent),HOME=navigator.standalone===true||window.matchMedia("(display-mode: standalone)").matches,PON=ls("elm-push")==="1";
+function canPush(){return "serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;}
+function pushCard(){if(!PUB)return "";var t,b="";
+  if(canPush()&&Notification.permission==="denied")t="<b>Notifications are blocked</b><span>Allow them for this site in your "+(HOME?"phone":"browser")+" settings, then come back here.</span>";
+  else if(canPush()&&PON&&Notification.permission==="granted"){t="<b>On for this device</b><span>You get a message here when someone assigns you something, mentions you or comments.</span>";b='<button class="linkbtn" data-mact="pushoff">Turn off</button>';}
+  else if(canPush()){t="<b>Get notified on this device</b><span>Also when Elm is closed.</span>";b='<button class="btn" data-mact="pushon">Turn on</button>';}
+  else if(IOS&&!HOME)t="<b>Get notified on your iPhone</b><span>1. In Safari, tap Share, then Add to Home Screen.<br>2. Open Elm from the new icon and sign in.<br>3. Come back to this bell and tap Turn on.</span>";
+  else return "";
+  return '<div class="ncard"><div>'+t+'</div>'+b+'<div class="s-msg" id="push-msg" role="status"></div></div>';}
+function pushHint(){return PUB&&!PON&&!ls("elm-nopush")&&(canPush()?Notification.permission!=="denied":IOS&&!HOME)?'<div class="ncard me"><div><b>Get notified on this device</b><span>When someone assigns you something, mentions you or comments.</span></div><button class="btn" data-mact="notes">Set up</button><button class="linkbtn" data-mact="nopush">Not now</button></div>':"";}
+function keyBytes(s){var b=atob((s+"===".slice((s.length+3)%4)).replace(/-/g,"+").replace(/_/g,"/")),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;}
+function keepBox(v){return "caches" in window?caches.open("elm").then(function(c){return v?c.put("./_auth",new Response(JSON.stringify(v))):Promise.all([c.delete("./_auth"),c.delete("./_last")]);}):Promise.resolve();}
+function subscribe(){return navigator.serviceWorker.register("sw.js").then(function(){return navigator.serviceWorker.ready;}).then(function(g){var k=keyBytes(PUB);
+    return g.pushManager.getSubscription().then(function(s){var o=s&&s.options&&s.options.applicationServerKey?new Uint8Array(s.options.applicationServerKey):null;
+      if(s&&o&&o.join()!==k.join())return s.unsubscribe().then(function(){return null;});return s;}).then(function(s){return s||g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k});});
+  }).then(function(s){return keepBox({api:new URL(API,location.href).href,token:TOK,since:new Date().toISOString()}).then(function(){return post({action:"push",address:s.endpoint,token:TOK});});}).then(function(r){if(!r||!r.ok)throw new Error("server");});}
+function pushOn(b){b.disabled=true;function m(t){var el=$("push-msg");if(el)el.textContent=t;b.disabled=false;}
+  Notification.requestPermission().then(function(p){if(p!=="granted"){m("You did not allow notifications, so nothing changed.");return;}m("Turning on");b.disabled=true;
+    return subscribe().then(function(){PON=true;ls("elm-push","1");redraw();if($("push-msg"))sheetNotes();toast("Notifications are on for this device");});}).catch(function(){m("Could not turn them on. Try again.");});}
+function pushOff(){var t=TOK;PON=false;ls("elm-push","");ls("elm-nopush","1");keepBox(null);if(canPush())navigator.serviceWorker.getRegistration().then(function(g){return g&&g.pushManager.getSubscription();}).then(function(s){if(!s)return;post({action:"unpush",address:s.endpoint,token:t}).catch(function(){});return s.unsubscribe();}).catch(function(){});if($("push-msg"))sheetNotes();}
+function keepPush(){if(PON&&canPush()&&Notification.permission==="granted")subscribe().catch(function(){});redraw();}
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",function(e){var d=e.data||{};if(d.elm==="pull")pull();else if(d.elm==="open"){pull();if(d.key&&IN&&!unsaved()&&!pop){var k=d.key.split("|");openKey(k[0],+k[1]);}}});
 // New ticket
 function spOf(t){return Math.max(1,Math.min(8,Math.floor((t-S0)/(7*DAY)+1e-6)+1));}
 function projs(t){var s={};ITEMS.forEach(function(x){if(x.t===t)s[x.p]=1;});return Object.keys(s).map(function(p){return '<option>'+esc(p)+'</option>';}).join("");}
 function newHint(){var v=$("n-due").value,el=$("n-hint");if(!/^\d{4}-\d\d-\d\d$/.test(v)){el.textContent="";return;}var k=spOf(iso(v)+DAY/2);el.textContent="It goes into sprint "+k+", "+range(k)+".";}
-function sheetNew(){var n=M.tab==="team"?M.sp:curSp(),d=Math.max(t0(),S0+(n*7-1)*DAY);
+function sheetNew(){var q=DRAFT;DRAFT=null;var n=M.tab==="team"?M.sp:curSp(),d=Math.max(t0(),S0+(n*7-1)*DAY);
   openSheet('<form id="s-new" class="s-edit" novalidate><h2>New ticket</h2><label for="n-title">Title</label><textarea id="n-title" rows="2" maxlength="300"></textarea><label for="n-desc">Description</label><textarea id="n-desc" rows="4" maxlength="2000"></textarea>'
     +'<label for="n-team">Team</label><select id="n-team"><option value="elm">Elm</option><option value="arq">Arqam Clubhouse</option></select><label for="n-proj">Project</label><select id="n-proj">'+projs("elm")+'</select>'
     +'<label id="e-ol">Assignee</label><div class="e-ppl" role="group" aria-labelledby="e-ol">'+chips(M.me?[M.me]:[])+'</div><label for="n-due">Due date</label><input id="n-due" type="date" value="'+ymd(d)+'"><p class="s-hint" id="n-hint"></p></form>',
-    '<div class="s-msg" id="s-msg" role="status"></div><button class="btn" id="e-save" form="s-new" type="submit">Add ticket</button>',{fresh:1});newHint();$("n-title").focus();}
-function saveNew(){var t=$("n-title").value.replace(/\s+/g," ").trim(),v=$("n-due").value,mine=ctx,b=$("e-save");
+    '<div class="s-msg" id="s-msg" role="status"></div><button class="btn" id="e-save" form="s-new" type="submit">Add ticket</button>',{fresh:1});if(q){$("n-title").value=q.title;$("n-desc").value=q.desc;$("n-team").value=q.t;$("n-proj").innerHTML=projs(q.t);$("n-proj").value=q.p;$("n-due").value=q.due;var on=q.o.split(", ");[].forEach.call($("msheet-b").querySelectorAll("[data-mown]"),function(b){b.setAttribute("aria-pressed",on.indexOf(b.dataset.mown)>=0);});}newHint();$("n-title").focus();}
+function saveNew(){var t=$("n-title").value.replace(/\s+/g," ").trim(),v=$("n-due").value,b=$("e-save");
   if(!t){say("Give the ticket a title.");$("n-title").focus();return;}if(!/^\d{4}-\d\d-\d\d$/.test(v)){say("Pick a due date.");return;}
-  b.disabled=true;say("Saving");post({action:"new",ticket:{t:$("n-team").value,p:$("n-proj").value,title:t,desc:$("n-desc").value.trim(),o:chosen().join(", "),s:spOf(iso(v)+DAY/2),due:v},token:TOK}).then(function(r){
-    if(r&&r.ok){take(r);if(ctx===mine){ctx.fresh=0;var k=r.key.split("|");openKey(k[0],+k[1]);}}
-    else if(r&&r.error==="auth")signOut();else if(ctx===mine){b.disabled=false;say("Could not save. Try again.");}
-  }).catch(function(){if(ctx===mine){b.disabled=false;say("Could not save. Check your connection and try again.");}});}
+  var q={t:$("n-team").value,p:$("n-proj").value,title:t,desc:$("n-desc").value.trim(),o:chosen().join(", "),s:spOf(iso(v)+DAY/2),due:v};
+  ctx.fresh=0;closeSheet();toast("Adding your ticket",{ms:20000});
+  change({action:"new",ticket:q},null,function(r){toast('<b>Ticket added</b><small dir="auto">'+esc(t)+'</small>',{key:r.key});},function(m){DRAFT=q;toast('<b>'+m+'</b><small>Tap to open your ticket again.</small>',{act:"new",ms:30000});return true;});}
 function unsaved(){var c=$("c-in"),t=$("n-title");return !!(c&&c.value.trim()||ctx&&ctx.fresh&&t&&t.value.trim());}
 function ymd(t){var d=new Date(t);return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
 function histLine(x,r){var q=function(v){return '"'+esc(v)+'"';},day=function(v){return v?fmt(iso(v)):"no date";},t;
@@ -1206,10 +1257,9 @@ function histLine(x,r){var q=function(v){return '"'+esc(v)+'"';},day=function(v)
   else if(r.field==="sub-gone")t="deleted the sub-task "+q(r.what);
   else t="moved it to "+(SL[r.status]||esc(r.status));
   return '<li>'+av(r.who)+'<div><b>'+esc(r.who)+'</b> '+t+'<small>'+ago(r.at)+(r.n&&x.s!==x.e?", sprint "+r.n:"")+'</small></div></li>';}
-function loadHist(x,quiet){post({action:"ticket",id:x.id,token:TOK}).then(function(r){var el=$("s-hist");if(!el||!ctx||ctx.x!==x)return;
-    if(!r||!r.ok){el.innerHTML='<p>History is not available right now.</p>';if(!quiet)$("s-com").innerHTML='<p>Comments are not available right now.</p>';return;}
-    if(!quiet)drawComs(r.comments);el.innerHTML=r.history.length?'<ul>'+r.history.map(function(q){return histLine(x,q);}).join("")+'</ul>':'<p>No changes yet.</p>';
-  }).catch(function(){var el=$("s-hist");if(el&&ctx&&ctx.x===x){el.innerHTML='<p>Could not load the history. Check your connection.</p>';if(!quiet)$("s-com").innerHTML='<p>Could not load the comments. Check your connection.</p>';}});}
+function drawHist(x){var el=$("s-hist"),l=HIST[x.id];if(el&&l)put(el,l.length?'<ul>'+l.map(function(q){return histLine(x,q);}).join("")+'</ul>':'<p>No changes yet.</p>');}
+function loadHist(x){if(!full())return;drawHist(x);drawComs(COMS[x.id]);post({action:"ticket",id:x.id,token:TOK}).then(function(r){if(!r||!r.ok)throw 0;HIST[x.id]=r.history;if(!PEND)COMS[x.id]=r.comments;if(ctx&&ctx.x===x){drawHist(x);if(!PEND)drawComs(r.comments);}
+  }).catch(function(){if(!ctx||ctx.x!==x)return;if(!HIST[x.id])put($("s-hist"),'<p>Could not load the history.</p>');if(!COMS[x.id])put($("s-com"),'<p>Could not load the comments.</p>');});}
 // The box: one small window for one thing, on top of the ticket and next to what was clicked.
 var pop=null;
 function peopleList(on,one){var l=names().sort(function(a,b){return (on.indexOf(b)>=0)-(on.indexOf(a)>=0)||(a<b?-1:1);});
@@ -1239,18 +1289,15 @@ function savePop(gone){var o=pop,v=popVal(),b=$("p-save");if(!o||b.disabled)retu
   if(!gone&&v===o.was){closePop2(true);return;}
   if(!gone&&!v&&(o.f==="title"||o.f==="subtext")){pmsg(o.f==="title"?"The title cannot be empty.":"The sub-task cannot be empty.");return;}
   if(o.f==="due"&&!/^\d{4}-\d\d-\d\d$/.test(v)){pmsg("Pick a due date.");return;}
-  function bad(t){if(pop===o){b.disabled=false;pmsg(t);}}
-  var req=o.q?{action:"sub",key:key(o.x,o.n),sub:o.q.id,text:o.q.base||o.q.text,set:gone?{gone:1}:o.f==="subowner"?{o:v}:{text:v}}
-    :{action:"edit",changes:[{key:o.x.id+"|"+(o.f==="title"||o.f==="due"?o.n:0),field:o.f,from:o.was,to:v}],n:o.n,owners:o.x.o};
-  req.title=deliv(o.x,o.n);req.token=TOK;b.disabled=true;pmsg("Saving");
-  post(req).then(function(r){
-    if(r&&r.ok){take(r);if(pop===o)closePop2(true);if(!ctx||ctx.x!==o.x)return;
-      if(canEdit(o.x)!==ctx.ed){var c=$("c-in"),t=c?c.value:"";sheetTix(o.x,ctx.n);if(t)$("c-in").value=t;}else{drawFields();drawSubs();loadHist(o.x,true);}
-      if(!pop&&$("mpop").hidden){var a=root.querySelector(o.sel);if(a)a.focus({preventScroll:true});}return;}
-    if(r&&r.error==="auth"){closePop2(true);signOut();return;}
-    if(r&&r.error==="changed"){take(r);if(pop===o){o.was=o.f==="title"?deliv(o.x,o.n):o.f==="desc"?desc(o.x):o.f==="owner"?o.x.o:ymd(dueDay(o.x,o.n));bad("Someone else just changed this. The ticket behind this box shows their version. Save again to replace it with yours.");}return;}
-    bad("Could not save. Try again.");
-  }).catch(function(){bad("Could not save. Check your connection and try again.");});}
+  var x=o.x,n=o.n;closePop2(true);
+  // if it fails, the box opens again with what the person typed
+  function fail(m){if(!ctx||ctx.x!==x||pop||gone)return false;var a=root.querySelector(o.sel);if(!a)return false;var c=o.f==="title"?deliv(x,n):o.f==="desc"?desc(x):o.f==="owner"?x.o:o.f==="due"?ymd(dueDay(x,n)):o.was;
+    openPop2(a,{f:o.f,x:x,n:n,q:o.q,was:c});if($("p-in"))$("p-in").value=v;pmsg(m);return true;}
+  if(o.q){sendSub(x,n,o.q,gone?{gone:1}:o.f==="subowner"?{o:v}:{text:v},fail);return;}
+  var k=x.id+"|"+(o.f==="title"||o.f==="due"?n:0),t=deliv(x,n),had=edv(x,+k.split("|")[1],o.f),own=x.o;
+  function local(val){var e=ED[k]=ED[k]||{};if(val===null)delete e[o.f];else e[o.f]=val;setEdits(ED);ls("elm-ed",JSON.stringify(ED));}
+  local(v);redraw();refresh();say("Saving");
+  change({action:"edit",changes:[{key:k,field:o.f,from:o.was,to:v}],n:n,owners:own,title:t},function(){local(had);say("");},function(){if(ctx&&ctx.x===x){say(PEND?"Saving":"Saved for the team.");loadHist(x);}},fail);}
 function sheetSprint(k){var all=inSp(k),h='<p class="s-meta">'+range(k)+'</p><h2>Sprint '+k+": "+esc(SPRINTS[k-1].f)+'</h2><p>'+esc(SPRINTS[k-1].g)+'</p>';
   ["elm","arq"].forEach(function(t){var l=all.filter(function(x){return x.t===t;});if(l.length)h+='<h3>'+TEAMS[t]+' <span>'+l.length+' to deliver</span></h3><div class="mrows">'+l.map(function(x){return row(x,k,1);}).join("")+'</div>';});
   openSheet(h,'<button class="btn" data-mteam="'+k+'">See who is on what</button>');}
@@ -1267,7 +1314,7 @@ function gate(step,err){var g=$("mgate"),h='<div class="mgate-in"><img src="logo
   else h+='<h1>Just looking? This is not a museum.</h1><p>Nothing to see here. The plan is for the people building it. If that is you, come in with your email.</p><button class="btn" data-mact="gcode">Fine, I am on the team</button>';
   g.innerHTML=h+'</div>';g.hidden=false;g.scrollTop=0;document.documentElement.style.overflow="hidden";var f=$("g-in");if(f){f.addEventListener("focus",function(){setTimeout(function(){try{f.scrollIntoView({block:"center",behavior:"smooth"});}catch(e){}},300);});if(step==="code"||window.matchMedia("(hover:hover)").matches)f.focus();}}
 function ungate(){$("mgate").hidden=true;if($("msheet").hidden)document.documentElement.style.overflow="";}
-function signOut(){ctx=null;TOK="";["ed","subs","new"].forEach(function(k){ls("elm-"+k,"");});setTickets([]);setEdits({});SUBS={};NOTES=[];ls("elm-tok","");ls("elm-as","");M.who=M.me;IN=false;closeSheet();drawBell();gate("email");}
+function signOut(){if(PON){pushOff();ls("elm-nopush","");}PUB="";COMS={};HIST={};ctx=null;TOK="";["ed","subs","new","coms","nt"].forEach(function(k){ls("elm-"+k,"");});setTickets([]);setEdits({});SUBS={};NOTES=[];ls("elm-tok","");ls("elm-as","");M.who=M.me;IN=false;closeSheet();drawBell();gate("email");}
 function tryGate(step,v){var b=$("g-go");b.textContent="One second";b.disabled=true;
   function net(){gate(step,"Could not reach the server. Check your connection and try again.");}
   if(step==="email"){gEmail=v.trim().toLowerCase();post({action:"code",email:gEmail}).then(function(r){
@@ -1297,17 +1344,21 @@ root.addEventListener("click",function(e){
   else if(d.mstop){sheetSprint(+d.mstop);}
   else if(d.mch){sheetCh(+d.mch);}
   else if(d.mteam){M.sp=+d.mteam;closeSheet();tab("team");}
-  else if(d.mtick&&ctx){k=ctx.x;tk=subsOf(k).filter(function(q){return q.id===d.mtick;})[0];if(tk){on=!tk.done;buzz();SUBS[k.id]=SUBS[k.id]||{};SUBS[k.id][tk.id]={text:tk.text,o:tk.o,done:on?1:0,gone:0};drawSubs();sendSub(k,ctx.n,tk,{done:on?1:0});}}
+  else if(d.mtick&&ctx){k=ctx.x;tk=subsOf(k).filter(function(q){return q.id===d.mtick;})[0];if(tk){on=!tk.done;buzz();sendSub(k,ctx.n,tk,{done:on?1:0});}}
   else if((d.msub||d.msubo)&&ctx){tk=subsOf(ctx.x).filter(function(q){return q.id===(d.msub||d.msubo);})[0];if(tk)openPop2(b,{f:d.msub?"subtext":"subowner",x:ctx.x,n:ctx.n,q:tk,was:d.msub?tk.text:tk.o});}
   else if(d.mfld&&ctx){k=ctx.x;openPop2(b,{f:d.mfld,x:k,n:ctx.n,was:d.mfld==="title"?deliv(k,ctx.n):d.mfld==="desc"?desc(k):d.mfld==="owner"?k.o:ymd(dueDay(k,ctx.n))});}
   else if(d.mpp!==undefined){on=b.getAttribute("aria-checked")!=="true";if(b.getAttribute("role")==="radio"){on=true;[].forEach.call(b.parentNode.children,function(q){q.setAttribute("aria-checked","false");});}b.setAttribute("aria-checked",on);}
   else if(d.mact==="popx"){closePop2();}
   else if(d.mact==="subdel"&&pop){if(window.confirm("Delete this sub-task for everyone?"))savePop(true);}
-  else if(d.mact==="notes"){sheetNotes();}
-  else if(d.mact==="new"){sheetNew();}
-  else if(d.mnote){k=d.mnote.split("|");if(!openKey(k[0],+k[1]))closeSheet();}
+  else if(d.mact==="notes"){$("mtoast").hidden=true;sheetNotes();}
+  else if(d.mact==="new"){$("mtoast").hidden=true;sheetNew();}
+  else if(d.mnote){$("mtoast").hidden=true;if(pop&&!closePop2())return;k=d.mnote.split("|");if(!openKey(k[0],+k[1]))closeSheet();}
   else if(d.mat){atPick(d.mat);}
-  else if(d.mcdel&&ctx){if(window.confirm("Delete this comment?")){b.disabled=true;post({action:"uncomment",id:d.mcdel,token:TOK}).then(function(r){if(r&&r.ok)drawComs(r.comments);else b.disabled=false;}).catch(function(){b.disabled=false;});}}
+  else if(d.mcdel&&ctx){if(window.confirm("Delete this comment?")){k=ctx.x;tk=COMS[k.id]||[];COMS[k.id]=tk.filter(function(q){return q.id!==d.mcdel;});drawComs(COMS[k.id]);change({action:"uncomment",id:d.mcdel},function(){COMS[k.id]=tk;},function(r){if(!PEND&&r.comments){COMS[k.id]=r.comments;if(ctx&&ctx.x===k)drawComs(r.comments);}});}}
+  else if(d.mact==="toastx"){$("mtoast").hidden=true;}
+  else if(d.mact==="pushon"){pushOn(b);}
+  else if(d.mact==="pushoff"){pushOff();}
+  else if(d.mact==="nopush"){ls("elm-nopush","1");redraw();closeSheet();}
   else if(d.mset&&ctx){setStatus(ctx.x,ctx.n,d.mset);}
   else if(d.mact==="legacy"){M.legacy=true;drawBoard();drawProjects();drawSprint(curSprint);apply();}
   else if(d.mi!==undefined){sheetTix(ITEMS[+d.mi],+d.mn);}
@@ -1317,11 +1368,11 @@ window.addEventListener("popstate",function(){closeSheet(true);});
 root.addEventListener("submit",function(e){if(e.target.id==="g-form"){e.preventDefault();tryGate(e.target.dataset.step,$("g-in").value);return;}
   if(e.target.id==="s-new"){e.preventDefault();if(!$("e-save").disabled)saveNew();return;}
   if(e.target.id==="c-form"){e.preventDefault();if(ctx)sendCom();return;}
-  if(e.target.id==="sub-form"){e.preventDefault();var ni=$("sub-in"),nv=ni.value.replace(/\s+/g," ").trim();if(!nv||!ctx)return;ni.value="";ni.disabled=true;subMsg("Saving");sendSub(ctx.x,ctx.n,null,{text:nv});return;}
+  if(e.target.id==="sub-form"){e.preventDefault();var ni=$("sub-in"),nv=ni.value.replace(/\s+/g," ").trim();if(!nv||!ctx)return;ni.value="";ni=ctx.x;sendSub(ni,ctx.n,null,{text:nv},function(m){if(ctx&&ctx.x===ni&&$("sub-in")){if(!$("sub-in").value)$("sub-in").value=nv;subMsg(m);return true;}});return;}
   if(e.target.id==="p-form"){e.preventDefault();savePop();return;}
   if(e.target.id!=="s-pass")return;e.preventDefault();PASS=$("s-pw").value;ls("elm-pass",PASS);var p=pend;pend=null;say("");if(p)setStatus(p.x,p.n,p.s);});
 document.addEventListener("visibilitychange",function(){if(!document.hidden)pull();});
-setInterval(function(){if(!document.hidden)pull();},60000);
+setInterval(function(){if(!document.hidden)pull();},30000);
 var sw=null,skip=false;
 root.addEventListener("touchstart",function(e){var el=e.target.closest(".tix");sw=null;if(!el||!$("msheet").hidden||e.touches[0].clientX<28)return;var x=ITEMS[+el.dataset.mi];if(!canEdit(x))return;sw={el:el,x:x,n:+el.dataset.mn,x0:e.touches[0].clientX,y0:e.touches[0].clientY,dx:0,on:false};},{passive:true});
 root.addEventListener("touchmove",function(e){if(!sw)return;var dx=e.touches[0].clientX-sw.x0,dy=e.touches[0].clientY-sw.y0;if(!sw.on){if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){sw=null;return;}if(dx>12)sw.on=true;else return;}
