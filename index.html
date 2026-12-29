@@ -1404,8 +1404,8 @@ apply();pull();
 (function(){var last="";function show(g){window.ARQ_GIFT=g;var c=document.getElementById("arqcard");if(!c)return;if(!g){c.hidden=true;return;}c.href=g.href;c.querySelector("b").textContent=g.title;c.querySelector("span").textContent=g.sub;c.querySelector("em").textContent=g.cta;c.hidden=false;}
 function check(){var t;try{t=localStorage.getItem("elm-tok")||"";}catch(e){}var U=window.ELM_API||"https://script.google.com/macros/s/AKfycbzWziPBuJ8vwG44NwvOX819htYl_IlKxt88OBdot26suDLooNH8O5NF-WRs45E42j8d/exec";
 if(!t||t===last)return;last=t;
-var me="";try{me=localStorage.getItem("elm-me")||"";}catch(e){}if(me==="Abdullah"){show({href:"offer/?gift",title:"The gift story",sub:"Share this link with anyone you want to surprise.",cta:"Open the story"});return;}
-fetch(U,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"offer",token:t})}).then(function(r){return r.json();}).then(function(r){show(r&&r.ok&&r.offer?{href:"offer/",title:"Something from أرقم",sub:"Your offer is ready. Open it when you have a few quiet minutes.",cta:"Open it"}:null);}).catch(function(){last="";});}
+var me="";try{me=localStorage.getItem("elm-me")||"";}catch(e){}if(me==="Abdullah"){show({href:"offer/?gift",title:"The gift story",sub:"Only you see this card. It opens the gift part, the one you can send to others.",cta:"Open the gift"});return;}
+fetch(U,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"offer",token:t})}).then(function(r){return r.json();}).then(function(r){show(r&&r.ok&&r.offer?{href:"offer/",title:"Something from أرقم",sub:"This is your offer, just for you. And a gift from us inside.",cta:"Open it"}:null);}).catch(function(){last="";});}
 setInterval(check,1500);check();})();
 </script>
 </body>
