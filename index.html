@@ -1400,8 +1400,8 @@ apply();pull();
 
 <a id="arqgift" href="offer/" hidden><img src="offer/img/logo-cream.png" alt="أرقم">You have something from us</a>
 <script>
-(function(){var last="";function check(){var t;try{t=localStorage.getItem("elm-tok")||"";}catch(e){}if(!t||t===last||typeof API==="undefined"||!API)return;last=t;var me="";try{me=localStorage.getItem("elm-me")||"";}catch(e){}var g=document.getElementById("arqgift");if(me==="Abdullah"){g.href="offer/?gift";g.lastChild.textContent="The gift story, to share";g.hidden=false;return;}
-fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"offer",token:t})}).then(function(r){return r.json();}).then(function(r){document.getElementById("arqgift").hidden=!(r&&r.ok&&r.offer);}).catch(function(){last="";});}
+(function(){var last="";function check(){var t;try{t=localStorage.getItem("elm-tok")||"";}catch(e){}var U=window.ELM_API||"https://script.google.com/macros/s/AKfycbzWziPBuJ8vwG44NwvOX819htYl_IlKxt88OBdot26suDLooNH8O5NF-WRs45E42j8d/exec";if(!t||t===last)return;last=t;var me="";try{me=localStorage.getItem("elm-me")||"";}catch(e){}var g=document.getElementById("arqgift");if(me==="Abdullah"){g.href="offer/?gift";g.lastChild.textContent="The gift story, to share";g.hidden=false;return;}
+fetch(U,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"offer",token:t})}).then(function(r){return r.json();}).then(function(r){document.getElementById("arqgift").hidden=!(r&&r.ok&&r.offer);}).catch(function(){last="";});}
 setInterval(check,3000);check();})();
 </script>
 </body>
